@@ -6,7 +6,6 @@ const Navbar: React.FC = () => {
   return (
     <nav className="navbar">
       <a id="leftmost" href="/">Home</a> |
-      <a href="/#code">Code</a> |
       <a href="/art">Art</a> |
       <a href="/threed">3D</a> |
       <a href="https://github.com/jalberse">GitHub</a> |
