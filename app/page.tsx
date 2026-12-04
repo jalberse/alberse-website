@@ -6,7 +6,6 @@ export default function Home() {
       <h2 id="socials"><a href="#socials"></a> Outposts</h2>
       <ul>
         <li>GitHub: <a href="https://github.com/jalberse">jalberse</a></li>
-        <li>Instagram: <a href="https://www.instagram.com/johnalberseart/">@johnalberseart</a></li>
       </ul>
       <h2 id="contact"><a href="#contact"></a> Contact</h2>
       <ul>
