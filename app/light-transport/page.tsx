@@ -200,11 +200,19 @@ export default function LightTransport() {
         0 otherwise.
       </p>
 
-      <GalleryImage
-        src="/images/shimmer_crown.webp"
-        alt="An ornate jeweled crown"
-        caption="Shimmer render of crown.pbrt. This scene shows off a variety of materials."
-      />
+      <figure>
+        <video
+          src="/videos/crown-turntable.mp4"
+          poster="/images/shimmer_crown.webp"
+          aria-label="An ornate jeweled crown turning on a velvet cushion"
+          autoPlay
+          loop
+          muted
+          playsInline
+          style={{ width: "100%", height: "auto", display: "block" }}
+        />
+        <figcaption>Shimmer render of crown.pbrt. This scene shows off a variety of materials.</figcaption>
+      </figure>
 
       <h2 id="paths"><a href="#paths"></a> The Ray Tracing Algorithm: Integrating over Paths</h2>
       <p>
