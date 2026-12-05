@@ -410,15 +410,17 @@
 
 .navbar {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
 }
 
-.navbar a {
-  margin-right: 8px;
-  margin-left: 8px;
+.navbar span {
+  white-space: nowrap;
 }
 
-.navbar #leftmost {
-  margin-left: 0;
+.navbar span:not(:last-child)::after {
+  content: "|";
+  margin: 0 8px;
 }
 
 /*
