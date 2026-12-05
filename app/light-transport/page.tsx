@@ -1,5 +1,6 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import Image from "next/image";
 import GalleryImage from "../components/gallery_image";
 
 // Rendered to HTML at build time, so the page ships no math JavaScript.
@@ -49,6 +50,27 @@ L(p_1 \to p_0) = {} & L_e(p_1 \to p_0) \\
 `;
 
 const PATH_SUM = String.raw`L(p_1 \to p_0) = \sum_{n=1}^{\infty} P(\bar{p}_n)`;
+
+const TRISTIMULUS = String.raw`v_i = \int_{\lambda} S(\lambda)\, M_i(\lambda)\, d\lambda`;
+
+const XYZ_ESTIMATE = String.raw`
+X = \frac{1}{\int_\lambda \bar{y}(\lambda)\, d\lambda} \int_\lambda S(\lambda)\, \bar{x}(\lambda)\, d\lambda
+\approx \frac{1}{\int_\lambda \bar{y}(\lambda)\, d\lambda} \cdot \frac{1}{n} \sum_{j=1}^{n} \frac{S(\lambda_j)\, \bar{x}(\lambda_j)}{p(\lambda_j)}
+`;
+
+const SIGMOID_SPECTRUM = String.raw`S(\lambda) = s\left(c_0 \lambda^2 + c_1 \lambda + c_2\right)`;
+
+const SIGMOID = String.raw`s(x) = \frac{1}{2} + \frac{x}{2\sqrt{1 + x^2}}`;
+
+// A figure that shouldn't stretch to the full column width (plots, diagrams).
+function SmallFigure({ src, alt, width, height, caption }: { src: string; alt: string; width: number; height: number; caption: string }) {
+  return (
+    <figure style={{ maxWidth: Math.min(width, 480), marginLeft: "auto", marginRight: "auto" }}>
+      <Image src={src} alt={alt} width={width} height={height} style={{ width: "100%", height: "auto" }} unoptimized={src.endsWith(".svg")} />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
 
 export default function LightTransport() {
   return (
@@ -236,6 +258,112 @@ export default function LightTransport() {
         are physical, and do not depend on a choice of basis colors or whitepoint.
       </p>
 
+      <SmallFigure
+        src="/images/light-transport/aces-green-squared.webp"
+        alt="CIE chromaticity diagram with the ACES2065-1 gamut and a point just outside the spectral locus near 540nm"
+        width={640}
+        height={640}
+        caption="The RGB color (0.14, 0.67, 0.01) in ACES2065-1, plotted as the blue point near the 540nm label. It lies outside the horseshoe of physically realizable colors."
+      />
+
+      <p>
+        Spectral rendering does not do away with RGB. Artists cannot feasibly define materials using spectral
+        functions, and display technology is based on RGB. So scene data must be converted from RGB to spectra, and the
+        spectral energy accumulated on the film must be converted back to RGB. Both directions rest on the tristimulus
+        theory of color.
+      </p>
+
+      <h3 id="tristimulus"><a href="#tristimulus"></a> Tristimulus Theory of Color</h3>
+      <p>
+        The tristimulus theory of color states that, as far as human perception is concerned, a spectral distribution
+        can be represented as three scalar values <TeX>{String.raw`v_1, v_2, v_3`}</TeX>, corresponding to the three
+        types of cone cells in the human eye. For a given spectral distribution <TeX>{String.raw`S(\lambda)`}</TeX>,
+        these values are found by integrating the product of the distribution with a spectral matching
+        function <TeX>{String.raw`M_i(\lambda)`}</TeX>:
+      </p>
+      <TeX block>{TRISTIMULUS}</TeX>
+      <p>
+        The choice of matching functions defines the color space. CIE XYZ is a device-independent color space with
+        matching functions <TeX>{String.raw`\bar{x}(\lambda)`}</TeX>, <TeX>{String.raw`\bar{y}(\lambda)`}</TeX> and{" "}
+        <TeX>{String.raw`\bar{z}(\lambda)`}</TeX>, derived from color matching experiments with human observers. The{" "}
+        <TeX>{String.raw`Y`}</TeX> coefficient corresponds to luminance.
+      </p>
+
+      <SmallFigure
+        src="/images/light-transport/cie-xyz-matching-functions.svg"
+        alt="The CIE 1931 x-bar, y-bar and z-bar color matching functions plotted over 360 to 780 nanometers"
+        width={640}
+        height={380}
+        caption="The CIE 1931 XYZ matching functions, plotted from the analytic fit of Wyman, Sloan and Shirley (2013)."
+      />
+
+      <p>
+        Other color spaces, such as sRGB and ACES2065-1, could be defined by their own matching functions. In
+        practice each RGB color space is defined by its three primaries and a whitepoint, and there is an invertible{" "}
+        <TeX>{String.raw`3 \times 3`}</TeX> matrix that transforms XYZ coefficients into that space&apos;s RGB
+        coefficients. So it suffices to compute XYZ, and convert between color spaces with matrix multiplication.
+      </p>
+
+      <SmallFigure
+        src="/images/light-transport/gamut-srgb-aces.webp"
+        alt="CIE chromaticity diagram showing the sRGB and ACES2065-1 gamuts as triangles"
+        width={640}
+        height={640}
+        caption="The gamuts of sRGB and ACES2065-1 on the CIE chromaticity diagram. The vertices of each triangle are the color space's primaries. The colored region is the range of colors perceivable by humans."
+      />
+
+      <p>
+        Integrating against three matching functions projects an infinite-dimensional spectrum down to three
+        numbers, so information is lost. Distinct spectral distributions which produce the same tristimulus values are
+        called <strong>metamers</strong>. They are perceived as the same color.
+      </p>
+
+      <h3 id="spectrum-to-rgb"><a href="#spectrum-to-rgb"></a> Spectra to RGB</h3>
+      <p>
+        Transporting full spectral distributions along rays would be inefficient. Instead, a small number of
+        wavelengths (typically four) are sampled for each path from the visible range, and only the spectral values at
+        those wavelengths are carried. Across many samples, the full distributions are effectively modelled through
+        a Monte Carlo process.
+      </p>
+      <p>
+        Because the full distribution arriving at the film is never known, the XYZ coefficients are themselves
+        estimated with Monte Carlo. For <TeX>{String.raw`n`}</TeX> sampled wavelengths{" "}
+        <TeX>{String.raw`\lambda_j`}</TeX> with probability densities <TeX>{String.raw`p(\lambda_j)`}</TeX>:
+      </p>
+      <TeX block>{XYZ_ESTIMATE}</TeX>
+      <p>
+        and likewise for <TeX>{String.raw`Y`}</TeX> and <TeX>{String.raw`Z`}</TeX>. Normalizing by the integral
+        of <TeX>{String.raw`\bar{y}`}</TeX> means a constant spectrum of value 1 has luminance{" "}
+        <TeX>{String.raw`Y = 1`}</TeX>. The XYZ coefficients are then transformed to the output color space.
+      </p>
+
+      <h3 id="rgb-to-spectrum"><a href="#rgb-to-spectrum"></a> RGB to Spectra</h3>
+      <p>
+        The conversion from RGB to spectral distributions is more ambiguous. Because of metamers, a single RGB value
+        corresponds to infinitely many spectral distributions. A renderer must choose a reasonable one. The chosen
+        spectra should be smooth, efficient to evaluate, conserve energy (a reflectance can never exceed 1), and give
+        the same RGB coefficients when converted back to the same color space.
+      </p>
+      <p>
+        Shimmer follows the approach of Jakob and Hanika, which represents a spectrum as a quadratic polynomial in{" "}
+        <TeX>{String.raw`\lambda`}</TeX> passed through a sigmoid:
+      </p>
+      <TeX block>{SIGMOID_SPECTRUM}</TeX>
+      <TeX block>{SIGMOID}</TeX>
+      <p>
+        The sigmoid maps the real line onto <TeX>{String.raw`(0, 1)`}</TeX>, so every such spectrum is a valid
+        reflectance, and the quadratic keeps it smooth. Three coefficients are a natural fit for three color
+        components. Suitable coefficients <TeX>{String.raw`c_0, c_1, c_2`}</TeX> are found by optimization for every
+        RGB value in <TeX>{String.raw`[0, 1]^3`}</TeX>, minimizing the round-trip error, and precomputed into a lookup
+        table for each color space. Evaluating a spectrum at render time is then a table lookup and a few arithmetic
+        operations.
+      </p>
+      <p>
+        Emission is not bounded by 1, so for light sources the RGB value is scaled into range, and the resulting
+        spectrum is scaled back up and multiplied by the color space&apos;s standard illuminant (for example, D65 for
+        sRGB).
+      </p>
+
       <GalleryImage
         src="/images/light-transport/ganesha.webp"
         alt="A carved Ganesha statue"
@@ -255,6 +383,14 @@ export default function LightTransport() {
           <em>Physically Based Rendering: From Theory to Implementation</em></a>, 4th ed. (2023).
         </li>
         <li>James T. Kajiya. &quot;The Rendering Equation.&quot; SIGGRAPH 1986.</li>
+        <li>
+          Wenzel Jakob and Johannes Hanika. &quot;A Low-Dimensional Function Space for Efficient Spectral
+          Upsampling.&quot; Computer Graphics Forum (Eurographics) 2019.
+        </li>
+        <li>
+          Chris Wyman, Peter-Pike Sloan and Peter Shirley. &quot;Simple Analytic Approximations to the CIE XYZ
+          Color Matching Functions.&quot; Journal of Computer Graphics Techniques 2(2), 2013.
+        </li>
         <li>
           David S. Immel, Michael F. Cohen and Donald P. Greenberg. &quot;A Radiosity Method for Non-Diffuse
           Environments.&quot; SIGGRAPH 1986.
