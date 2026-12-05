@@ -2,7 +2,7 @@ export default function Home() {
   return (
     <div>
       <h1>John Alberse</h1>
-      <p>Welcome to my website!</p>
+      <p>Welcome to my website! I host my art, writing, and technology here.</p>
       <h2 id="socials"><a href="#socials"></a> Outposts</h2>
       <ul>
         <li>GitHub: <a href="https://github.com/jalberse">jalberse</a></li>

@@ -9,6 +9,7 @@ const Navbar: React.FC = () => {
       <a href="/art">Art</a> |
       <a href="/threed">3D</a> |
       <a href="https://github.com/jalberse">GitHub</a> |
+      <a href="/light-transport">Light Transport</a> |
       <a href="/addenda">Addenda</a>
     </nav>
   );
